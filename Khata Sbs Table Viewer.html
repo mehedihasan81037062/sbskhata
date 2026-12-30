@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>খাতা · Khata — SBS Table Viewer</title>
+<meta name="description" content="SBS v2 Hub-এর যেকোনো script-এর টেবিল দেখার খাতা — টোকেন দিয়ে সংযোগ, কলাম অনুযায়ী খোঁজ, পেজে ২০টি করে রো।" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%230f4c4c'/%3E%3Crect x='14' y='12' width='36' height='40' rx='3' fill='%23f4efe3'/%3E%3Cpath d='M14 24h36M14 34h36M14 44h36M26 12v40' stroke='%230f4c4c' stroke-width='2.4'/%3E%3Ccircle cx='20' cy='18' r='2.6' fill='%23c07a1a'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --paper:#f4efe3;
+    --paper-2:#efe7d3;
+    --sheet:#fbf7ec;
+    --sheet-2:#f7f1df;
+    --ink:#1d2622;
+    --ink-2:#4a554e;
+    --ink-3:#7c867e;
+    --teal:#0f4c4c;
+    --teal-deep:#0a3838;
+    --teal-soft:#dcebe4;
+    --amber:#b06f14;
+    --amber-soft:#f3e3c2;
+    --rule:#d9cfb4;
+    --rule-strong:#c3b48d;
+    --red:#a83a2c;
+    --red-soft:#f6e0d8;
+    --green:#2e6b3e;
+    --green-soft:#ddebd9;
+    --shadow:0 1px 2px rgba(61,48,20,.08),0 10px 30px -18px rgba(61,48,20,.45);
+    --shadow-lg:0 24px 60px -20px rgba(29,38,34,.5);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#141a17;
+      --paper-2:#101511;
+      --sheet:#1c2420;
+      --sheet-2:#212b26;
+      --ink:#ece5d3;
+      --ink-2:#b9bfae;
+      --ink-3:#8b9484;
+      --teal:#3fa08f;
+      --teal-deep:#2c7a6a;
+      --teal-soft:#1e3833;
+      --amber:#e0a44a;
+      --amber-soft:#3a2f18;
+      --rule:#33413a;
+      --rule-strong:#46564c;
+      --red:#e08a76;
+      --red-soft:#3d2620;
+      --green:#8fc79a;
+      --green-soft:#22392a;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -18px rgba(0,0,0,.7);
+      --shadow-lg:0 24px 60px -20px rgba(0,0,0,.85);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:
+      repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--rule) 34%, transparent) 31px 32px),
+      linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+    background-attachment:fixed;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .serif{font-family:"Noto Serif Bengali","Noto Sans Bengali",Georgia,serif}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.48}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+  [hidden]{display:none !important}
+  .wrap{max-width:1020px;margin:0 auto;padding:18px 18px 34px}
+
+  /* ---------- controls ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:10px;border:1px solid var(--teal-deep);background:var(--teal);color:#fbf7ec;font-weight:700;font-size:16px;box-shadow:0 2px 0 var(--teal-deep);transition:transform .08s ease,background .15s ease}
+  .btn:hover:not(:disabled){background:var(--teal-deep)}
+  .btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn.ghost{background:var(--sheet);color:var(--ink);border-color:var(--rule-strong);box-shadow:0 2px 0 var(--rule)}
+  .btn.ghost:hover:not(:disabled){border-color:var(--teal);color:var(--teal);background:var(--sheet)}
+  .icon-btn{display:inline-grid;place-items:center;width:46px;height:46px;flex:none;border-radius:10px;border:1px solid var(--rule-strong);background:var(--sheet);color:var(--ink-2)}
+  .icon-btn:hover:not(:disabled){color:var(--teal);border-color:var(--teal)}
+  .icon-btn svg{width:19px;height:19px}
+  .input,select.input{width:100%;min-height:48px;padding:10px 13px;border:1px solid var(--rule-strong);border-radius:10px;background:var(--sheet);font-size:16px;box-shadow:inset 0 1px 3px rgba(61,48,20,.07)}
+  .input::placeholder{color:var(--ink-3)}
+  .input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+  select.input{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%237c867e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;text-overflow:ellipsis}
+  .panel{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .alert{display:none;gap:11px;align-items:flex-start;padding:13px 15px;border-radius:11px;font-size:15px;line-height:1.55;margin:14px 0 0;border:1px solid;background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+  .alert.show{display:flex}
+  .alert svg{width:19px;height:19px;flex:none;margin-top:2px;color:var(--red)}
+  .alert b{display:block}
+  .spin{width:17px;height:17px;flex:none;border:2.5px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- search (top, no labels) ---------- */
+  .search-bar{display:grid;grid-template-columns:minmax(150px,240px) minmax(0,1fr) 52px;gap:9px;align-items:stretch}
+  .search-bar .input{min-height:52px}
+  .search-btn{width:52px;min-height:52px;padding:0;border-radius:10px}
+  .search-btn svg{width:21px;height:21px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0 0}
+  .chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px 6px 13px;border-radius:999px;background:var(--teal-soft);border:1px solid color-mix(in srgb,var(--teal) 40%,transparent);font-size:14px;font-weight:600;max-width:100%}
+  .chip .mono{font-size:13px}
+  .chip .op{color:var(--amber);font-weight:700}
+  .chip .val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip button{width:30px;height:30px;flex:none;border-radius:50%;border:none;background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal);display:grid;place-items:center;padding:0}
+  .chip button svg{width:13px;height:13px}
+  .clear-link{background:none;border:none;color:var(--red);font-weight:700;font-size:14.5px;min-height:40px;padding:6px 8px;text-decoration:underline;text-underline-offset:3px}
+
+  /* ---------- token ---------- */
+  .token-panel{margin-top:16px;padding:20px}
+  .token-panel h2{margin:0 0 14px;font-size:21px;font-weight:800}
+  .token-row{display:grid;grid-template-columns:minmax(0,1fr) 46px auto;gap:9px;align-items:stretch}
+  .token-row .input{min-height:48px}
+  .token-hint{margin:11px 0 0;color:var(--ink-3);font-size:13.5px;line-height:1.6}
+
+  /* ---------- table ---------- */
+  .table-panel{margin-top:16px;overflow:hidden}
+  .table-scroll{overflow:hidden}
+  table.ledger{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.ledger th{text-align:left;font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);padding:14px 14px 11px;border-bottom:2px solid var(--rule-strong);background:var(--sheet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.ledger th.id-col,table.ledger td.id-col{width:27%}
+  table.ledger th.chev-col,table.ledger td.chev-col{width:38px;text-align:center;padding-left:0;padding-right:8px}
+  table.ledger td{padding:13px 14px;border-bottom:1px solid var(--rule);font-size:15.5px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.ledger tbody tr{cursor:pointer;transition:background .12s}
+  table.ledger tbody tr:nth-child(even){background:color-mix(in srgb,var(--sheet-2) 55%,transparent)}
+  table.ledger tbody tr:hover{background:var(--amber-soft)}
+  table.ledger tbody tr:active{background:var(--teal-soft)}
+  td .id-val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;color:var(--ink-2)}
+  td .num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-size:14.5px}
+  td .json-bit{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--ink-2)}
+  td .null{color:var(--ink-3);font-style:italic;font-size:14px}
+  .bool{display:inline-flex;align-items:center;font-size:13.5px;font-weight:700;padding:3px 11px;border-radius:999px}
+  .bool.yes{background:var(--green-soft);color:var(--green)}
+  .bool.no{background:var(--red-soft);color:var(--red)}
+  td.chev-col svg{width:17px;height:17px;color:var(--ink-3);vertical-align:middle}
+  .skeleton td{padding:15px 14px}
+  .skl{height:15px;border-radius:6px;background:linear-gradient(90deg,var(--rule) 25%,var(--sheet-2) 50%,var(--rule) 75%);background-size:200% 100%;animation:skl 1.3s infinite linear}
+  @keyframes skl{to{background-position:-200% 0}}
+  .big-empty{padding:54px 26px 58px;text-align:center}
+  .big-empty .art{width:118px;height:88px;margin:0 auto 18px;color:var(--rule-strong)}
+  .big-empty h3{margin:0 0 8px;font-size:21px;font-weight:700}
+  .big-empty p{margin:0 auto;max-width:430px;color:var(--ink-2);line-height:1.65;font-size:15.5px}
+  .pager{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:15px 18px 18px;border-top:1px solid var(--rule)}
+  .pager .info{font-size:14.5px;color:var(--ink-2);line-height:1.5;text-align:center}
+  .pager .info b{color:var(--ink)}
+  .page-btn{min-width:104px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule-strong);background:var(--sheet);font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .page-btn svg{width:16px;height:16px}
+  .page-btn:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+
+  /* ---------- requested empty space + script combobox ---------- */
+  .spacer-700{height:700px}
+  .script-picker{max-width:620px}
+  .script-picker label{display:block;margin:0 0 9px;font-size:21px;font-weight:800}
+  .combobox{position:relative}
+  .combobox .input{min-height:54px;padding-right:52px;font-size:16.5px;background:var(--sheet)}
+  .combo-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:none;border-radius:9px;background:transparent;color:var(--ink-2);display:grid;place-items:center;padding:0}
+  .combo-toggle:hover:not(:disabled){color:var(--teal);background:var(--teal-soft)}
+  .combo-toggle svg{width:19px;height:19px;transition:transform .15s ease}
+  .combobox.open .combo-toggle svg{transform:rotate(180deg)}
+  .combo-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:30;max-height:330px;overflow:auto;padding:6px;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:12px;box-shadow:var(--shadow-lg)}
+  .combo-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 12px;border:none;border-radius:9px;background:transparent;text-align:left;font-size:16px;font-weight:600}
+  .combo-option .nm{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .combo-option svg{width:17px;height:17px;flex:none;color:var(--teal)}
+  .combo-option:hover,.combo-option.highlight{background:var(--amber-soft)}
+  .combo-option.current{background:var(--teal-soft);color:var(--teal)}
+  .combo-empty{padding:16px 14px;color:var(--ink-2);line-height:1.6;font-size:14.5px;text-align:center}
+
+  /* ---------- bottom bar (normal flow, not fixed) ---------- */
+  .bottom-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:22px;padding:13px 14px calc(13px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .bottom-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 16px;border-radius:10px;border:1px solid var(--rule-strong);background:var(--sheet-2);font-weight:700;font-size:15px;white-space:nowrap}
+  .bottom-btn:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}
+  .bottom-btn svg{width:18px;height:18px;flex:none}
+  .bottom-btn .spin{width:16px;height:16px}
+  .connection-status{justify-self:center;max-width:100%;border-color:transparent;background:transparent;color:var(--ink-2)}
+  .connection-status .lamp{width:9px;height:9px;border-radius:50%;background:var(--ink-3);flex:none}
+  .connection-status .status-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .connection-status.on{color:var(--teal)}
+  .connection-status.on .lamp{background:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+  .connection-status.busy .lamp{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+
+  /* ---------- row details message box ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(20,26,23,.55);backdrop-filter:blur(2px);display:none;z-index:50}
+  .overlay.show{display:block}
+  .sheet-modal{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;pointer-events:none;width:min(660px,calc(100vw - 32px));max-height:min(86dvh,820px);display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:18px;box-shadow:var(--shadow-lg);transition:opacity .18s ease,transform .18s ease}
+  .sheet-modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+  .modal-head{padding:18px 22px 14px;border-bottom:2px solid var(--ink);display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .modal-head h3{margin:0;font-size:22px;font-weight:800}
+  .modal-head .sub{color:var(--ink-2);font-size:14px;margin-top:4px}
+  .modal-body{overflow:auto;padding:8px 22px 18px}
+  .detail-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:start}
+  .detail-row:last-child{border-bottom:none}
+  .detail-row .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;font-weight:600;word-break:break-all;padding-top:2px}
+  .detail-row .v{font-size:15.5px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
+  .detail-row .v .raw{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-3);margin-top:2px}
+  .detail-row pre{margin:0;background:var(--sheet-2);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;overflow:auto;white-space:pre}
+  .modal-foot{padding:15px 22px calc(15px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid var(--rule);display:flex;gap:10px;flex-wrap:wrap}
+  .modal-foot .btn{flex:1}
+  .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;box-shadow:var(--shadow-lg);transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:640px){
+    .wrap{padding:13px 12px 28px}
+    .search-bar{grid-template-columns:minmax(118px,38%) minmax(0,1fr) 50px;gap:7px}
+    .search-bar .input{min-height:50px;padding-left:10px;padding-right:29px;font-size:15px}
+    .search-bar input.input{padding-right:10px}
+    .search-btn{width:50px;min-height:50px}
+    .token-panel{padding:17px 15px}
+    .token-row{grid-template-columns:minmax(0,1fr) 46px}
+    .token-row .btn{grid-column:1 / -1;width:100%}
+    table.ledger th,table.ledger td{padding:12px 8px}
+    table.ledger th.id-col,table.ledger td.id-col{width:29%}
+    table.ledger th.chev-col,table.ledger td.chev-col{width:29px;padding-right:4px}
+    table.ledger td{font-size:14.5px}
+    td .id-val{font-size:12.5px}
+    .pager{padding-left:13px;padding-right:13px;justify-content:center}
+    .pager .info{order:-1;flex:1 0 100%}
+    .page-btn{min-width:112px}
+    .script-picker{max-width:none}
+    .bottom-bar{gap:7px;padding-left:9px;padding-right:9px}
+    .bottom-btn{padding-left:11px;padding-right:11px;font-size:14px;gap:6px}
+    .connection-status{padding-left:7px;padding-right:7px}
+    .detail-row{grid-template-columns:1fr;gap:5px;padding:11px 0}
+    .sheet-modal{left:0;right:0;top:auto;bottom:0;width:100%;max-height:90dvh;border-radius:20px 20px 0 0;transform:translateY(24px)}
+    .sheet-modal.show{transform:translateY(0)}
+    .modal-head,.modal-body,.modal-foot{padding-left:18px;padding-right:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Search: column name only + value + icon-only button. No labels. -->
+  <form class="search-bar" id="searchForm" role="search">
+    <select class="input mono" id="filterColumn" aria-label="কলাম বেছে নিন" disabled>
+      <option value="">কলাম</option>
+    </select>
+    <input class="input" id="filterValue" type="text" autocapitalize="none" spellcheck="false" placeholder="খুঁজুন…" aria-label="খোঁজার মান" disabled />
+    <button class="btn search-btn" id="searchBtn" type="submit" aria-label="খুঁজুন" title="খুঁজুন" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+    </button>
+  </form>
+  <div class="chips" id="chips" aria-live="polite" hidden></div>
+
+  <div class="alert" id="pageAlert" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+    <span id="pageAlertText"></span>
+  </div>
+
+  <!-- Token only. Shown until connected; the saved token is never prefilled. -->
+  <section class="panel token-panel" id="tokenPanel" aria-labelledby="tokenTitle">
+    <h2 class="serif" id="tokenTitle">Hub-এ সংযোগ</h2>
+    <form class="token-row" id="tokenForm">
+      <input class="input mono" id="tokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Worker টোকেন" aria-label="Worker টোকেন" style="font-size:14px" />
+      <button class="icon-btn" type="button" id="toggleToken" aria-label="টোকেন দেখান / লুকান">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="btn" id="connectBtn" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        সংযোগ করুন
+      </button>
+    </form>
+    <p class="token-hint">একবার সংযোগ হলে টোকেন এই ব্রাউজারেই জমা থাকবে — রিফ্রেস দিলেও logout হবে না। শুধু নিচের Logout চাপলেই টোকেন মুছবে।</p>
+  </section>
+
+  <!-- Table view: id + first three schema columns. -->
+  <section class="panel table-panel" aria-label="টেবিল">
+    <div id="tableEmpty" class="big-empty">
+      <svg class="art" viewBox="0 0 118 88" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <rect x="14" y="8" width="90" height="72" rx="6"/>
+        <path d="M14 26h90M14 42h90M14 58h90M42 8v72"/>
+        <circle cx="28" cy="17" r="3.5" fill="currentColor" stroke="none" opacity=".55"/>
+        <path d="M52 34h38M52 50h28M52 66h34" opacity=".55"/>
+      </svg>
+      <h3 class="serif" id="tableEmptyTitle">কোন টেবিল খুলবেন?</h3>
+      <p id="tableEmptyText">আগে টোকেন দিয়ে সংযোগ করুন।</p>
+    </div>
+
+    <div id="tableMain" hidden>
+      <div class="table-scroll">
+        <table class="ledger" aria-label="স্ক্রিপ্টের টেবিল">
+          <thead id="ledgerHead"></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+        <div class="big-empty" id="rowsEmpty" hidden>
+          <h3 class="serif" id="rowsEmptyTitle">টেবিলটি খালি</h3>
+          <p id="rowsEmptyText">এই স্ক্রিপ্টের টেবিলে এখনো কোনো রো জমা হয়নি।</p>
+        </div>
+      </div>
+      <nav class="pager" aria-label="পেজ বদলানো">
+        <button class="page-btn" id="prevBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+          আগের
+        </button>
+        <div class="info" id="pagerInfo"></div>
+        <button class="page-btn" id="nextBtn" type="button">
+          পরের
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <div class="spacer-700" aria-hidden="true"></div>
+
+  <!-- Script combobox: pick by name, type to filter, or type manually and press Enter. -->
+  <section class="script-picker" aria-labelledby="scriptLabel">
+    <label class="serif" id="scriptLabel" for="scriptInput">তালিকা</label>
+    <div class="combobox" id="scriptCombobox">
+      <input class="input" id="scriptInput" type="text" role="combobox" aria-expanded="false" aria-controls="scriptMenu" aria-autocomplete="list" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="নাম লিখুন বা বেছে নিন" disabled />
+      <button class="combo-toggle" id="scriptToggle" type="button" aria-label="তালিকা খুলুন" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="combo-menu" id="scriptMenu" role="listbox" aria-label="স্ক্রিপ্টের তালিকা" hidden></div>
+    </div>
+  </section>
+
+  <!-- Bottom bar in normal page flow: logout, connection status, refresh. -->
+  <footer class="bottom-bar">
+    <button class="bottom-btn" id="logoutBtn" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      Logout
+    </button>
+    <button class="bottom-btn connection-status" id="connectionBtn" type="button" aria-label="সংযোগের অবস্থা">
+      <span class="lamp" aria-hidden="true"></span>
+      <span class="status-text" id="statusText">সংযোগ হয়নি</span>
+    </button>
+    <button class="bottom-btn" id="refreshBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+      রিফ্রেস
+    </button>
+  </footer>
+</main>
+
+<!-- Row details message box -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet-modal" id="rowModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+  <div class="modal-head">
+    <div style="min-width:0">
+      <h3 class="serif" id="modalTitle">রো-এর বিবরণ</h3>
+      <div class="sub" id="modalSub"></div>
+    </div>
+    <button class="icon-btn" id="modalClose" type="button" aria-label="বন্ধ করুন">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-foot">
+    <button class="btn ghost" id="copyJsonBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      JSON কপি করুন
+    </button>
+    <button class="btn" id="modalOk" type="button">ঠিক আছে</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var HUB = "https://extensive-chastity-sb35413-eae122f9.cloud.mistral.run";
+  var PAGE_SIZE = 20;
+  var TOKEN_KEY = "khata_token";
+  var SCRIPT_KEY = "khata_last_script";
+  var DEFAULT_FIELDS = [
+    {name:"id", type:"text"},
+    {name:"sl", type:"int"},
+    {name:"created_at", type:"timestamp"},
+    {name:"updated_at", type:"timestamp"}
+  ];
+  var DEFAULT_NAMES = {id:true, sl:true, created_at:true, updated_at:true};
+
+  var state = {
+    connected:false,
+    connecting:false,
+    opening:false,
+    loadingRows:false,
+    refreshing:false,
+    token:"",
+    scripts:[],
+    current:null,
+    filters:[],
+    page:1,
+    count:0,
+    rows:[],
+    modalRow:null,
+    lastFocus:null,
+    connectSeq:0,
+    comboOpen:false,
+    comboDirty:false,
+    comboItems:[],
+    comboHighlight:-1
+  };
+
+  function $(id){ return document.getElementById(id); }
+  var els = {
+    searchForm:$("searchForm"), filterColumn:$("filterColumn"), filterValue:$("filterValue"),
+    searchBtn:$("searchBtn"), chips:$("chips"),
+    pageAlert:$("pageAlert"), pageAlertText:$("pageAlertText"),
+    tokenPanel:$("tokenPanel"), tokenForm:$("tokenForm"), tokenInput:$("tokenInput"),
+    toggleToken:$("toggleToken"), connectBtn:$("connectBtn"),
+    tableEmpty:$("tableEmpty"), tableEmptyTitle:$("tableEmptyTitle"), tableEmptyText:$("tableEmptyText"),
+    tableMain:$("tableMain"), ledgerHead:$("ledgerHead"), ledgerBody:$("ledgerBody"),
+    rowsEmpty:$("rowsEmpty"), rowsEmptyTitle:$("rowsEmptyTitle"), rowsEmptyText:$("rowsEmptyText"),
+    prevBtn:$("prevBtn"), nextBtn:$("nextBtn"), pagerInfo:$("pagerInfo"),
+    scriptCombobox:$("scriptCombobox"), scriptInput:$("scriptInput"),
+    scriptToggle:$("scriptToggle"), scriptMenu:$("scriptMenu"),
+    logoutBtn:$("logoutBtn"), connectionBtn:$("connectionBtn"), statusText:$("statusText"),
+    refreshBtn:$("refreshBtn"),
+    overlay:$("overlay"), rowModal:$("rowModal"), modalTitle:$("modalTitle"), modalSub:$("modalSub"),
+    modalBody:$("modalBody"), modalClose:$("modalClose"), modalOk:$("modalOk"),
+    copyJsonBtn:$("copyJsonBtn"), toast:$("toast")
+  };
+  var refreshBtnHtml = els.refreshBtn.innerHTML;
+  var connectBtnHtml = els.connectBtn.innerHTML;
+
+  /* ---------- helpers ---------- */
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function bn(n){ return Number(n).toLocaleString("bn-BD"); }
+  function delay(ms){ return new Promise(function(resolve){ setTimeout(resolve, ms); }); }
+  var toastTimer = null;
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 3200);
+  }
+  function showAlert(html){
+    els.pageAlertText.innerHTML = html;
+    els.pageAlert.classList.add("show");
+  }
+  function hideAlert(){ els.pageAlert.classList.remove("show"); }
+  function setStatus(text, mode){
+    els.statusText.textContent = text;
+    els.connectionBtn.className = "bottom-btn connection-status" + (mode ? " " + mode : "");
+  }
+  function storageGet(key){
+    try{ return window.localStorage.getItem(key) || ""; }catch(_){ return ""; }
+  }
+  function storageSet(key, value){
+    try{ window.localStorage.setItem(key, value); }catch(_){}
+  }
+  function storageRemove(key){
+    try{ window.localStorage.removeItem(key); }catch(_){}
+  }
+  function normType(t){
+    t = String(t || "text").toLowerCase();
+    if(t === "integer" || t === "bigint" || t === "serial") return "int";
+    if(t === "boolean") return "bool";
+    if(t === "double" || t === "decimal" || t === "numeric" || t === "real") return "float";
+    if(t === "timestamptz" || t === "datetime" || t === "date") return "timestamp";
+    if(t === "varchar" || t === "string" || t === "uuid") return "text";
+    return t;
+  }
+  function isNumberType(t){ return t === "int" || t === "float"; }
+  function normalizeDigits(s){
+    return String(s).replace(/[০-৯]/g, function(d){ return "০১২৩৪৫৬৭৮৯".indexOf(d); });
+  }
+  function isBusy(){
+    return state.connecting || state.opening || state.loadingRows || state.refreshing;
+  }
+  function updateControls(){
+    var canSearch = state.connected && !!state.current && !isBusy();
+    els.filterColumn.disabled = !canSearch;
+    els.filterValue.disabled = !canSearch;
+    els.searchBtn.disabled = !canSearch;
+    els.scriptInput.disabled = !state.connected || isBusy();
+    els.scriptToggle.disabled = !state.connected || isBusy();
+    els.logoutBtn.disabled = !(state.connected || state.token) || state.connecting;
+    els.refreshBtn.disabled = state.connecting || state.opening || state.loadingRows || state.refreshing;
+    els.connectBtn.disabled = state.connecting;
+    els.tokenInput.disabled = state.connecting;
+    els.toggleToken.disabled = state.connecting;
+    var totalPages = Math.max(1, Math.ceil(state.count / PAGE_SIZE));
+    els.prevBtn.disabled = !state.current || isBusy() || state.page <= 1;
+    els.nextBtn.disabled = !state.current || isBusy() || state.page >= totalPages;
+  }
+
+  /* ---------- API: direct browser fetch to the Hub ---------- */
+  function apiError(status, serverMsg){
+    var e = new Error(serverMsg || ("HTTP " + status));
+    e.status = status;
+    e.serverMsg = serverMsg || "";
+    return e;
+  }
+  function isRetryable(err){
+    return !!err && (err.status === 0 || err.status === 502 ||
+                     err.status === 503 || err.status === 504);
+  }
+  function fetchWithTimeout(url, init, ms){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+    if(ctrl) init.signal = ctrl.signal;
+    var request;
+    try{ request = fetch(url, init); }
+    catch(syncErr){ request = Promise.reject(syncErr); }
+    return request.then(function(res){
+      if(timer) clearTimeout(timer);
+      return res;
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function apiOnce(path, options){
+    var init = {
+      method: options.method || "GET",
+      headers: { "Authorization": "Bearer " + state.token }
+    };
+    if(options.body !== undefined){
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(options.body);
+    }
+    return fetchWithTimeout(HUB + path, init, 25000).then(function(res){
+      return res.text().then(function(text){
+        var data = null;
+        try{ data = text ? JSON.parse(text) : null; }catch(_){ data = null; }
+        if(!res.ok){
+          throw apiError(res.status,
+            data && (data.error || data.message) ? String(data.error || data.message) : "");
+        }
+        return data || {};
+      });
+    }, function(err){
+      if(err && err.name === "AbortError"){
+        var e = new Error("timeout"); e.status = 0; e.timeout = true; throw e;
+      }
+      var e2 = new Error("network"); e2.status = 0; throw e2;
+    });
+  }
+  function api(path, options){
+    options = options || {};
+    var waits = [1800, 4500, 9000];
+    function attempt(n){
+      return apiOnce(path, options).then(null, function(err){
+        if(!isRetryable(err) || n >= waits.length) throw err;
+        if(options.onRetry) options.onRetry(n + 2, waits.length + 1);
+        return delay(waits[n]).then(function(){ return attempt(n + 1); });
+      });
+    }
+    return attempt(0);
+  }
+  /* The Hub sleeps on its free tier; a public health ping wakes it before
+     the authenticated request. Never rejects. */
+  function wakeHub(onWait){
+    var waits = [1500, 4000];
+    function ping(n){
+      return fetchWithTimeout(HUB + "/api/health", {method:"GET"}, 15000).then(function(res){
+        return res.text().then(function(){ return true; }, function(){ return true; });
+      }, function(){
+        if(n >= waits.length) return false;
+        if(onWait) onWait();
+        return delay(waits[n]).then(function(){ return ping(n + 1); });
+      });
+    }
+    return ping(0);
+  }
+  function friendlyError(err){
+    if(err && err.timeout){
+      return "<b>সার্ভার সাড়া দিচ্ছে না।</b> একটু পরে নিচের রিফ্রেস চেপে আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+    }
+    if(err && err.status === 0){
+      return "<b>সার্ভারে পৌঁছানো যাচ্ছে না।</b> ইন্টারনেট সংযোগ ঠিক আছে কিনা দেখুন, তারপর আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+    }
+    if(err && (err.status === 502 || err.status === 503 || err.status === 504)){
+      return "<b>Hub এখনো জাগছে (" + err.status + ")।</b> এক মিনিট পরে আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+    }
+    if(err && err.status === 401){
+      return "<b>টোকেন মিলছে না (401)।</b> Worker টোকেনটা হুবহু কপি করে আবার বসান।";
+    }
+    if(err && err.status === 404){
+      return "<b>পাওয়া যায়নি (404)।</b> এই নামে কোনো টেবিল নেই। তালিকা থেকে বেছে নিন, অথবা লেখাটা যাচাই করে আবার Enter চাপুন।";
+    }
+    if(err && (err.status === 400 || err.status === 422) && err.serverMsg){
+      return "<b>সার্ভার মানতে পারেনি (" + err.status + ")।</b> " + esc(err.serverMsg);
+    }
+    return "<b>কিছু একটা গোলমাল হলো" + (err && err.status ? " (" + err.status + ")" : "") + "।</b> " +
+      esc((err && err.serverMsg) || "আবার চেষ্টা করে দেখুন।");
+  }
+
+  /* ---------- schema / fields ---------- */
+  function schemaOf(script){
+    var raw = (script && (script.table_schema || script.schema)) || [];
+    if(!Array.isArray(raw)) return [];
+    var seen = {};
+    return raw.map(function(f){
+      return { name:String(f.name || f.field || ""), type:normType(f.type) };
+    }).filter(function(f){
+      if(!f.name || DEFAULT_NAMES[f.name] || seen[f.name]) return false;
+      seen[f.name] = true;
+      return true;
+    });
+  }
+  function normalizeScript(s){
+    var id = String((s && (s.script_id || s.id)) || "");
+    return {
+      id:id,
+      name:String((s && (s.script_name || s.name)) || id),
+      schema:schemaOf(s)
+    };
+  }
+  function searchFields(){
+    var schema = state.current ? state.current.schema : [];
+    return [DEFAULT_FIELDS[0]].concat(schema, DEFAULT_FIELDS.slice(1));
+  }
+  function fieldType(name){
+    var f = searchFields().filter(function(x){ return x.name === name; })[0];
+    return f ? f.type : "text";
+  }
+  function visibleColumns(){
+    if(!state.current) return [];
+    var cols = [{name:"id", type:"text"}].concat(state.current.schema.slice(0, 3));
+    if(state.current.schema.length) return cols;
+    if(state.rows.length){
+      var inferred = Object.keys(state.rows[0])
+        .filter(function(k){ return !DEFAULT_NAMES[k]; })
+        .slice(0, 3)
+        .map(function(k){ return {name:k, type:"text"}; });
+      return [{name:"id", type:"text"}].concat(inferred);
+    }
+    return cols;
+  }
+
+  /* ---------- connect / logout ---------- */
+  function cleanToken(raw){
+    return String(raw || "").replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
+  }
+  function attemptConnect(token, isAuto){
+    hideAlert();
+    state.token = token;
+    /* Save before validating so a refresh during a Hub sleep keeps the
+       token. Only explicit Logout removes it. */
+    storageSet(TOKEN_KEY, token);
+    var seq = ++state.connectSeq;
+    state.connecting = true;
+    state.connected = false;
+    els.tokenPanel.hidden = !!isAuto;
+    els.connectBtn.innerHTML = '<span class="spin" aria-hidden="true"></span>সংযোগ হচ্ছে…';
+    setStatus(isAuto ? "আগের সংযোগ ফিরছে…" : "সংযোগ হচ্ছে…", "busy");
+    if(isAuto){
+      els.tableEmptyTitle.textContent = "সংযোগ হচ্ছে…";
+      els.tableEmptyText.textContent = "জমা থাকা টোকেন দিয়েই Hub-এ যুক্ত হচ্ছি — আবার টোকেন দিতে হবে না।";
+    }
+    updateControls();
+
+    function progress(text){
+      if(seq !== state.connectSeq) return;
+      setStatus(text, "busy");
+      if(!isAuto && state.connecting){
+        els.connectBtn.innerHTML = '<span class="spin" aria-hidden="true"></span>' + esc(text);
+      }
+    }
+
+    wakeHub(function(){ progress("আবার চেষ্টা হচ্ছে…"); }).then(function(){
+      if(seq !== state.connectSeq) return null;
+      progress("সংযোগ হচ্ছে…");
+      return api("/api/scripts", {
+        onRetry:function(n, total){
+          progress("আবার চেষ্টা হচ্ছে (" + bn(n) + "/" + bn(total) + ")…");
+        }
+      });
+    }).then(function(data){
+      if(!data || seq !== state.connectSeq) return;
+      state.connecting = false;
+      state.connected = true;
+      state.scripts = (Array.isArray(data.scripts) ? data.scripts : [])
+        .map(normalizeScript).filter(function(s){ return s.id; });
+      storageSet(TOKEN_KEY, token);
+      els.tokenInput.value = "";
+      els.tokenInput.type = "password";
+      els.tokenPanel.hidden = true;
+      els.connectBtn.innerHTML = connectBtnHtml;
+      setStatus("সংযুক্ত", "on");
+      renderComboMenu();
+      updateControls();
+      var lastScript = storageGet(SCRIPT_KEY);
+      if(lastScript && !state.current){
+        var known = state.scripts.filter(function(s){ return s.id === lastScript; })[0];
+        toast("আগের সংযোগ ফিরে এসেছে — শেষ খোলা টেবিলটি খুলছি");
+        openScript(lastScript, known ? known.name : null, {restore:true});
+      }else if(!state.current){
+        showNoTable();
+        toast(state.scripts.length
+          ? "সংযোগ হয়েছে — " + bn(state.scripts.length) + "টি স্ক্রিপ্ট পাওয়া গেছে"
+          : "সংযোগ হয়েছে, তবে তালিকা খালি");
+      }
+    }, function(err){
+      if(seq !== state.connectSeq) return;
+      state.connecting = false;
+      state.connected = false;
+      els.connectBtn.innerHTML = connectBtnHtml;
+      els.tokenPanel.hidden = false;
+      setStatus(err && err.status === 401 ? "টোকেন মিলছে না" : "সংযোগের অপেক্ষায়",
+                err && err.status === 401 ? "" : "busy");
+      showAlert(friendlyError(err));
+      if(!state.current){
+        els.tableEmpty.hidden = false;
+        els.tableMain.hidden = true;
+        els.tableEmptyTitle.textContent = "কোন টেবিল খুলবেন?";
+        els.tableEmptyText.textContent = "সংযোগ হলে নিচের তালিকা থেকে টেবিল বেছে নিতে পারবেন।";
+      }
+      updateControls();
+    });
+  }
+  function connectFromForm(){
+    var token = cleanToken(els.tokenInput.value);
+    if(!token){
+      showAlert("<b>Worker টোকেন দিন।</b> টোকেন ছাড়া Hub কোনো টেবিল দেখাবে না।");
+      els.tokenInput.focus();
+      return;
+    }
+    if(/[^\x21-\x7E]/.test(token)){
+      showAlert("<b>টোকেনে এমন অক্ষর আছে যা পাঠানো যায় না।</b> টোকেনটা টাইপ না করে Hub থেকে হুবহু কপি করে বসান।");
+      els.tokenInput.focus();
+      return;
+    }
+    attemptConnect(token, false);
+  }
+  function markDisconnected(err){
+    state.connected = false;
+    state.current = null;
+    state.scripts = [];
+    state.filters = [];
+    state.rows = [];
+    state.count = 0;
+    state.page = 1;
+    els.tokenPanel.hidden = false;
+    els.scriptInput.value = "";
+    state.comboDirty = false;
+    closeCombo();
+    renderChips();
+    buildFilterColumns();
+    els.tableMain.hidden = true;
+    els.tableEmpty.hidden = false;
+    els.tableEmptyTitle.textContent = "কোন টেবিল খুলবেন?";
+    els.tableEmptyText.textContent = "আবার সংযোগ হলে নিচের তালিকা থেকে টেবিল বেছে নিতে পারবেন।";
+    setStatus(err && err.status === 401 ? "টোকেন মিলছে না" : "সংযোগ হয়নি", "");
+    updateControls();
+  }
+  function logout(){
+    state.connectSeq++;
+    storageRemove(TOKEN_KEY);
+    storageRemove(SCRIPT_KEY);
+    state.token = "";
+    state.connecting = false;
+    state.opening = false;
+    state.loadingRows = false;
+    state.refreshing = false;
+    els.tokenInput.value = "";
+    els.tokenInput.type = "password";
+    els.connectBtn.innerHTML = connectBtnHtml;
+    els.refreshBtn.innerHTML = refreshBtnHtml;
+    hideAlert();
+    markDisconnected(null);
+    setStatus("সংযোগ হয়নি", "");
+    toast("Logout হয়েছে — জমা থাকা টোকেন মুছে ফেলা হয়েছে");
+    els.tokenInput.focus();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  els.tokenForm.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!state.connecting) connectFromForm();
+  });
+  els.toggleToken.addEventListener("click", function(){
+    els.tokenInput.type = els.tokenInput.type === "password" ? "text" : "password";
+    els.tokenInput.focus();
+  });
+  els.logoutBtn.addEventListener("click", logout);
+  els.connectionBtn.addEventListener("click", function(){
+    if(state.connected){
+      toast("Hub-এ সংযুক্ত আছেন");
+    }else if(state.token && !state.connecting){
+      attemptConnect(state.token, true);
+    }else if(!state.connecting){
+      els.tokenPanel.hidden = false;
+      els.tokenInput.focus();
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+  });
+
+  /* ---------- script combobox ---------- */
+  function filteredScripts(query){
+    var q = String(query || "").trim().toLowerCase();
+    if(!q) return state.scripts.slice();
+    return state.scripts.filter(function(s){
+      return s.name.toLowerCase().indexOf(q) !== -1 ||
+             s.id.toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  function renderComboMenu(){
+    var query = state.comboDirty ? els.scriptInput.value : "";
+    state.comboItems = filteredScripts(query);
+    if(state.comboHighlight >= state.comboItems.length) state.comboHighlight = -1;
+    els.scriptMenu.innerHTML = "";
+    if(!state.comboItems.length){
+      var empty = document.createElement("div");
+      empty.className = "combo-empty";
+      empty.textContent = state.scripts.length
+        ? "কিছু মিলল না — লেখাটা ঠিক থাকলে Enter চাপুন"
+        : "তালিকা খালি — লিখে Enter চাপুন";
+      els.scriptMenu.appendChild(empty);
+      return;
+    }
+    state.comboItems.forEach(function(s, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "combo-option" +
+        (state.current && state.current.id === s.id ? " current" : "") +
+        (i === state.comboHighlight ? " highlight" : "");
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected",
+        state.current && state.current.id === s.id ? "true" : "false");
+      btn.innerHTML = '<span class="nm">' + esc(s.name) + "</span>" +
+        (state.current && state.current.id === s.id
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>'
+          : "");
+      btn.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+      btn.addEventListener("click", function(){ openScript(s.id, s.name); });
+      els.scriptMenu.appendChild(btn);
+    });
+  }
+  function openCombo(){
+    if(!state.connected || isBusy()) return;
+    renderComboMenu();
+    state.comboOpen = true;
+    els.scriptMenu.hidden = false;
+    els.scriptCombobox.classList.add("open");
+    els.scriptInput.setAttribute("aria-expanded", "true");
+  }
+  function closeCombo(){
+    state.comboOpen = false;
+    state.comboHighlight = -1;
+    els.scriptMenu.hidden = true;
+    els.scriptCombobox.classList.remove("open");
+    els.scriptInput.setAttribute("aria-expanded", "false");
+  }
+  function chooseFromCombo(){
+    var typed = els.scriptInput.value.trim();
+    if(!typed) return;
+    if(state.comboHighlight >= 0 && state.comboItems[state.comboHighlight]){
+      var picked = state.comboItems[state.comboHighlight];
+      openScript(picked.id, picked.name);
+      return;
+    }
+    var lower = typed.toLowerCase();
+    var exact = state.scripts.filter(function(s){
+      return s.id.toLowerCase() === lower || s.name.toLowerCase() === lower;
+    })[0];
+    if(exact){
+      openScript(exact.id, exact.name);
+      return;
+    }
+    /* An underscore/hyphen entry is a manually typed ID, even if it partly
+       matches a name in the list. */
+    if(/[_-]/.test(typed)){
+      openScript(typed, null);
+      return;
+    }
+    var matches = filteredScripts(typed);
+    if(matches.length === 1){
+      openScript(matches[0].id, matches[0].name);
+      return;
+    }
+    openScript(typed, null);
+  }
+  els.scriptInput.addEventListener("focus", function(){
+    if(!state.connected) return;
+    if(!state.comboDirty){
+      setTimeout(function(){ els.scriptInput.select(); }, 0);
+    }
+    openCombo();
+  });
+  els.scriptInput.addEventListener("click", function(){
+    if(state.connected && !state.comboOpen) openCombo();
+  });
+  els.scriptInput.addEventListener("input", function(){
+    state.comboDirty = true;
+    state.comboHighlight = -1;
+    openCombo();
+  });
+  els.scriptInput.addEventListener("keydown", function(ev){
+    if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){
+      ev.preventDefault();
+      if(!state.comboOpen) openCombo();
+      if(!state.comboItems.length) return;
+      if(ev.key === "ArrowDown"){
+        state.comboHighlight = Math.min(state.comboItems.length - 1, state.comboHighlight + 1);
+      }else{
+        state.comboHighlight = Math.max(0, state.comboHighlight - 1);
+      }
+      renderComboMenu();
+      var highlighted = els.scriptMenu.children[state.comboHighlight];
+      if(highlighted && highlighted.scrollIntoView) highlighted.scrollIntoView({block:"nearest"});
+    }else if(ev.key === "Enter"){
+      ev.preventDefault();
+      if(state.connected && !isBusy()) chooseFromCombo();
+    }else if(ev.key === "Escape"){
+      closeCombo();
+      if(state.current){
+        els.scriptInput.value = state.current.name;
+        state.comboDirty = false;
+      }
+    }
+  });
+  els.scriptInput.addEventListener("blur", function(){
+    setTimeout(function(){
+      if(document.activeElement !== els.scriptToggle) closeCombo();
+    }, 140);
+  });
+  els.scriptToggle.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+  els.scriptToggle.addEventListener("click", function(){
+    if(state.comboOpen){
+      closeCombo();
+    }else{
+      els.scriptInput.focus();
+      openCombo();
+    }
+  });
+  document.addEventListener("click", function(ev){
+    if(state.comboOpen && !els.scriptCombobox.contains(ev.target)) closeCombo();
+  });
+
+  /* ---------- open a table ---------- */
+  function showNoTable(){
+    els.tableMain.hidden = true;
+    els.tableEmpty.hidden = false;
+    els.tableEmptyTitle.textContent = "কোন টেবিল খুলবেন?";
+    els.tableEmptyText.textContent = state.scripts.length
+      ? "নিচের তালিকা থেকে একটি টেবিল বেছে নিন, অথবা নাম লিখে Enter চাপুন।"
+      : "তালিকা খালি — নিচে লিখে Enter চাপলে টেবিল খুলবে।";
+    updateControls();
+  }
+  function openScript(id, knownName, opts){
+    opts = opts || {};
+    if(!state.connected || state.opening || state.loadingRows) return;
+    hideAlert();
+    closeCombo();
+    state.opening = true;
+    setStatus("টেবিল খুলছি…", "busy");
+    updateControls();
+
+    function attempt(scriptId, triedUnderscore){
+      return api("/api/scripts/" + encodeURIComponent(scriptId)).then(function(data){
+        var script = normalizeScript(data.script || data || {});
+        if(!script.id) script.id = scriptId;
+        if(!script.name || script.name === script.id){
+          script.name = knownName || script.id;
+        }
+        state.current = script;
+        storageSet(SCRIPT_KEY, script.id);
+        state.filters = [];
+        state.page = 1;
+        state.rows = [];
+        state.count = 0;
+        els.scriptInput.value = script.name;
+        state.comboDirty = false;
+        buildFilterColumns();
+        renderChips();
+        els.tableEmpty.hidden = true;
+        els.tableMain.hidden = false;
+        return loadRows();
+      }, function(err){
+        if(err && err.status === 404 && !triedUnderscore && scriptId.indexOf("-") !== -1){
+          return attempt(scriptId.replace(/-/g, "_"), true);
+        }
+        throw err;
+      });
+    }
+
+    attempt(String(id), false).then(function(){
+      state.opening = false;
+      if(state.connected) setStatus("সংযুক্ত", "on");
+      updateControls();
+    }, function(err){
+      state.opening = false;
+      if(err && err.status === 401){
+        showAlert(friendlyError(err));
+        markDisconnected(err);
+        return;
+      }
+      setStatus("সংযুক্ত", "on");
+      if(opts.restore && err && err.status === 404) storageRemove(SCRIPT_KEY);
+      showAlert(friendlyError(err));
+      if(!state.current) showNoTable();
+      updateControls();
+    });
+  }
+
+  /* ---------- search: always contains ---------- */
+  function buildFilterColumns(){
+    var previous = els.filterColumn.value;
+    if(!state.current){
+      els.filterColumn.innerHTML = '<option value="">কলাম</option>';
+      els.filterValue.value = "";
+      return;
+    }
+    var fields = searchFields();
+    els.filterColumn.innerHTML = fields.map(function(f){
+      return '<option value="' + esc(f.name) + '">' + esc(f.name) + "</option>";
+    }).join("");
+    var names = fields.map(function(f){ return f.name; });
+    if(names.indexOf(previous) !== -1){
+      els.filterColumn.value = previous;
+    }else if(state.current.schema.length){
+      els.filterColumn.value = state.current.schema[0].name;
+    }else{
+      els.filterColumn.value = "id";
+    }
+  }
+  function renderChips(){
+    els.chips.innerHTML = "";
+    els.chips.hidden = !state.filters.length;
+    state.filters.forEach(function(f, i){
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = '<span class="mono">' + esc(f.field) + '</span>' +
+        '<span class="op">' + (f.op === "contains" ? "contains" : "=") + "</span>" +
+        '<span class="val">' + esc(typeof f.value === "boolean" ? (f.value ? "হ্যাঁ" : "না") : f.value) + "</span>";
+      var x = document.createElement("button");
+      x.type = "button";
+      x.setAttribute("aria-label", "এই খোঁজ সরান: " + f.field);
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      x.addEventListener("click", function(){
+        if(isBusy()) return;
+        state.filters.splice(i, 1);
+        state.page = 1;
+        renderChips();
+        loadRows();
+      });
+      chip.appendChild(x);
+      els.chips.appendChild(chip);
+    });
+    if(state.filters.length > 1){
+      var clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "clear-link";
+      clear.textContent = "সব মুছুন";
+      clear.addEventListener("click", function(){
+        if(isBusy()) return;
+        state.filters = [];
+        state.page = 1;
+        renderChips();
+        loadRows();
+      });
+      els.chips.appendChild(clear);
+    }
+  }
+  els.searchForm.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if(!state.current || isBusy()) return;
+    var field = els.filterColumn.value;
+    var type = fieldType(field);
+    var value = els.filterValue.value.trim();
+    if(!field) return;
+    if(!value){
+      toast("খোঁজার মানটা লিখুন");
+      els.filterValue.focus();
+      return;
+    }
+    if(isNumberType(type)) value = normalizeDigits(value);
+    hideAlert();
+    state.filters = state.filters.filter(function(f){ return f.field !== field; });
+    state.filters.push({
+      field:field,
+      op:"contains",
+      value:value,
+      type:type,
+      fallbackTried:false
+    });
+    state.page = 1;
+    els.filterValue.value = "";
+    renderChips();
+    loadRows();
+  });
+
+  function parseFallbackValue(filter){
+    var raw = normalizeDigits(String(filter.value).trim());
+    if(isNumberType(filter.type)){
+      var n = Number(raw);
+      if(raw === "" || isNaN(n)) return {ok:false};
+      return {ok:true, value:filter.type === "int" ? Math.trunc(n) : n};
+    }
+    if(filter.type === "bool"){
+      var lower = raw.toLowerCase();
+      if(["true","1","yes","y","হ্যাঁ"].indexOf(lower) !== -1) return {ok:true, value:true};
+      if(["false","0","no","n","না"].indexOf(lower) !== -1) return {ok:true, value:false};
+      return {ok:false};
+    }
+    return {ok:false};
+  }
+  function tryContainsFallback(err){
+    if(!err || (err.status !== 400 && err.status !== 422)) return false;
+    var changed = false;
+    state.filters.forEach(function(f){
+      if(f.op !== "contains" || f.fallbackTried) return;
+      if(!isNumberType(f.type) && f.type !== "bool") return;
+      var parsed = parseFallbackValue(f);
+      f.fallbackTried = true;
+      if(parsed.ok){
+        f.op = "eq";
+        f.value = parsed.value;
+        changed = true;
+      }
+    });
+    if(changed) renderChips();
+    return changed;
+  }
+
+  /* ---------- rows ---------- */
+  function formatDate(v){
+    var d = new Date(v);
+    if(isNaN(d.getTime())) return String(v);
+    return d.toLocaleString("en-GB", {
+      day:"2-digit", month:"short", year:"numeric",
+      hour:"numeric", minute:"2-digit", hour12:true
+    });
+  }
+  function cellHtml(value, type, isId){
+    if(value === null || value === undefined) return '<span class="null">খালি</span>';
+    if(typeof value === "boolean" || type === "bool"){
+      var yes = value === true || value === "true";
+      return '<span class="bool ' + (yes ? "yes" : "no") + '">' + (yes ? "হ্যাঁ" : "না") + "</span>";
+    }
+    if(isId) return '<span class="id-val">' + esc(value) + "</span>";
+    if(typeof value === "number") return '<span class="num">' + esc(value) + "</span>";
+    if(typeof value === "object") return '<span class="json-bit">' + esc(JSON.stringify(value)) + "</span>";
+    if(type === "timestamp") return '<span class="num">' + esc(formatDate(value)) + "</span>";
+    return esc(value);
+  }
+  function renderHead(){
+    els.ledgerHead.innerHTML = "<tr>" + visibleColumns().map(function(c){
+      return '<th' + (c.name === "id" ? ' class="id-col"' : "") + ">" + esc(c.name) + "</th>";
+    }).join("") + '<th class="chev-col" aria-hidden="true"></th></tr>';
+  }
+  function renderSkeleton(){
+    renderHead();
+    var cols = visibleColumns();
+    var html = "";
+    for(var i = 0; i < 6; i++){
+      html += '<tr class="skeleton">' + cols.map(function(){
+        return '<td><div class="skl"></div></td>';
+      }).join("") + "<td></td></tr>";
+    }
+    els.ledgerBody.innerHTML = html;
+    els.rowsEmpty.hidden = true;
+    els.pagerInfo.textContent = "রো আনা হচ্ছে…";
+  }
+  function renderPager(){
+    var totalPages = Math.max(1, Math.ceil(state.count / PAGE_SIZE));
+    if(state.page > totalPages) state.page = totalPages;
+    els.pagerInfo.innerHTML = state.count
+      ? "পৃষ্ঠা <b>" + bn(state.page) + "</b> / " + bn(totalPages) +
+        " &nbsp;·&nbsp; মোট <b>" + bn(state.count) + "</b>টি রো"
+      : "মোট <b>০</b>টি রো";
+    updateControls();
+  }
+  function renderRows(){
+    var cols = visibleColumns();
+    renderHead();
+    els.ledgerBody.innerHTML = "";
+    state.rows.forEach(function(row){
+      var tr = document.createElement("tr");
+      tr.tabIndex = 0;
+      tr.setAttribute("role", "button");
+      tr.setAttribute("aria-label", "রো-এর বিবরণ দেখুন");
+      var html = "";
+      cols.forEach(function(c){
+        var v = row[c.name];
+        var title = (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v == null ? "" : v);
+        html += '<td' + (c.name === "id" ? ' class="id-col"' : "") +
+          ' title="' + esc(title) + '">' + cellHtml(v, c.type, c.name === "id") + "</td>";
+      });
+      html += '<td class="chev-col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></td>';
+      tr.innerHTML = html;
+      tr.addEventListener("click", function(){ openRowModal(row); });
+      tr.addEventListener("keydown", function(ev){
+        if(ev.key === "Enter" || ev.key === " "){
+          ev.preventDefault();
+          openRowModal(row);
+        }
+      });
+      els.ledgerBody.appendChild(tr);
+    });
+
+    var hasRows = state.rows.length > 0;
+    els.rowsEmpty.hidden = hasRows;
+    if(!hasRows){
+      if(state.filters.length){
+        els.rowsEmptyTitle.textContent = "কিছু মিলল না";
+        els.rowsEmptyText.textContent = "এই খোঁজে কোনো রো নেই। মান বদলে বা খোঁজ মুছে আবার দেখুন।";
+      }else{
+        els.rowsEmptyTitle.textContent = "টেবিলটি খালি";
+        els.rowsEmptyText.textContent = "এই স্ক্রিপ্টের টেবিলে এখনো কোনো রো জমা হয়নি।";
+      }
+    }
+    renderPager();
+  }
+  function loadRows(){
+    if(!state.current) return Promise.resolve();
+    state.loadingRows = true;
+    hideAlert();
+    renderSkeleton();
+    updateControls();
+    var body = {
+      filters:state.filters.map(function(f){
+        return {field:f.field, op:f.op, value:f.value};
+      }),
+      sort:{field:"sl", dir:"desc"},
+      limit:PAGE_SIZE,
+      offset:(state.page - 1) * PAGE_SIZE
+    };
+    return api("/api/data/" + encodeURIComponent(state.current.id) + "/find",
+      {method:"POST", body:body}).then(function(data){
+        state.loadingRows = false;
+        state.count = typeof data.count === "number" ? data.count : (data.rows || []).length;
+        state.rows = Array.isArray(data.rows) ? data.rows : [];
+        if(!state.current.schema.length && state.rows.length){
+          state.current.schema = Object.keys(state.rows[0])
+            .filter(function(k){ return !DEFAULT_NAMES[k]; })
+            .map(function(k){
+              var v = state.rows[0][k];
+              return {
+                name:k,
+                type:typeof v === "number" ? "float" :
+                     typeof v === "boolean" ? "bool" :
+                     typeof v === "object" && v !== null ? "json" : "text"
+              };
+            });
+          buildFilterColumns();
+        }
+        renderRows();
+        updateControls();
+      }, function(err){
+        if(tryContainsFallback(err)){
+          state.loadingRows = false;
+          return loadRows();
+        }
+        state.loadingRows = false;
+        state.rows = [];
+        if(err && err.status === 401){
+          showAlert(friendlyError(err));
+          markDisconnected(err);
+          return;
+        }
+        renderRows();
+        showAlert(friendlyError(err));
+        updateControls();
+      });
+  }
+  els.prevBtn.addEventListener("click", function(){
+    if(isBusy() || state.page <= 1) return;
+    state.page--;
+    loadRows();
+  });
+  els.nextBtn.addEventListener("click", function(){
+    var totalPages = Math.max(1, Math.ceil(state.count / PAGE_SIZE));
+    if(isBusy() || state.page >= totalPages) return;
+    state.page++;
+    loadRows();
+  });
+
+  /* ---------- refresh ---------- */
+  function refreshAll(){
+    if(isBusy()) return;
+    if(!state.connected){
+      if(state.token){
+        attemptConnect(state.token, true);
+      }else{
+        els.tokenPanel.hidden = false;
+        els.tokenInput.focus();
+        window.scrollTo({top:0, behavior:"smooth"});
+      }
+      return;
+    }
+    hideAlert();
+    state.refreshing = true;
+    els.refreshBtn.innerHTML = '<span class="spin" aria-hidden="true"></span>রিফ্রেস';
+    setStatus("রিফ্রেস হচ্ছে…", "busy");
+    updateControls();
+
+    api("/api/scripts").then(function(data){
+      state.scripts = (Array.isArray(data.scripts) ? data.scripts : [])
+        .map(normalizeScript).filter(function(s){ return s.id; });
+      renderComboMenu();
+      if(state.current){
+        state.refreshing = false;
+        els.refreshBtn.innerHTML = refreshBtnHtml;
+        return loadRows().then(function(){
+          if(state.connected){
+            setStatus("সংযুক্ত", "on");
+            toast("রিফ্রেস হয়েছে");
+          }
+          updateControls();
+        });
+      }
+      state.refreshing = false;
+      els.refreshBtn.innerHTML = refreshBtnHtml;
+      setStatus("সংযুক্ত", "on");
+      showNoTable();
+      toast("তালিকা রিফ্রেস হয়েছে — " + bn(state.scripts.length) + "টি স্ক্রিপ্ট");
+      updateControls();
+      return null;
+    }, function(err){
+      state.refreshing = false;
+      els.refreshBtn.innerHTML = refreshBtnHtml;
+      if(err && err.status === 401){
+        showAlert(friendlyError(err));
+        markDisconnected(err);
+        return;
+      }
+      setStatus("সংযুক্ত", "on");
+      showAlert(friendlyError(err));
+      updateControls();
+    });
+  }
+  els.refreshBtn.addEventListener("click", refreshAll);
+
+  /* ---------- row details message box ---------- */
+  function detailValueHtml(value, type){
+    if(value === null || value === undefined){
+      return '<span style="color:var(--ink-3);font-style:italic">খালি</span>';
+    }
+    if(typeof value === "boolean"){
+      return '<span class="bool ' + (value ? "yes" : "no") + '">' +
+        (value ? "হ্যাঁ" : "না") + "</span>";
+    }
+    if(typeof value === "object"){
+      return "<pre>" + esc(JSON.stringify(value, null, 2)) + "</pre>";
+    }
+    if(type === "timestamp"){
+      return esc(formatDate(value)) + '<span class="raw">' + esc(value) + "</span>";
+    }
+    if(typeof value === "number"){
+      return '<span class="mono" style="font-variant-numeric:tabular-nums">' + esc(value) + "</span>";
+    }
+    return esc(value);
+  }
+  function openRowModal(row){
+    state.modalRow = row;
+    state.lastFocus = document.activeElement;
+    var typeMap = {};
+    DEFAULT_FIELDS.forEach(function(f){ typeMap[f.name] = f.type; });
+    (state.current ? state.current.schema : []).forEach(function(f){ typeMap[f.name] = f.type; });
+
+    var ordered = ["id"];
+    (state.current ? state.current.schema : []).forEach(function(f){
+      if(ordered.indexOf(f.name) === -1) ordered.push(f.name);
+    });
+    ["sl", "created_at", "updated_at"].forEach(function(k){
+      if(ordered.indexOf(k) === -1) ordered.push(k);
+    });
+    Object.keys(row).forEach(function(k){
+      if(ordered.indexOf(k) === -1) ordered.push(k);
+    });
+
+    els.modalTitle.textContent = "রো-এর বিবরণ";
+    els.modalSub.textContent = state.current ? state.current.name : "";
+    els.modalBody.innerHTML = ordered.map(function(k){
+      var type = typeMap[k] ||
+        (typeof row[k] === "object" && row[k] !== null ? "json" : typeof row[k]);
+      return '<div class="detail-row"><div class="k">' + esc(k) + "</div>" +
+        '<div class="v">' + detailValueHtml(row[k], type) + "</div></div>";
+    }).join("");
+
+    els.overlay.classList.add("show");
+    els.rowModal.hidden = false;
+    requestAnimationFrame(function(){ els.rowModal.classList.add("show"); });
+    document.body.style.overflow = "hidden";
+    els.modalClose.focus();
+  }
+  function closeRowModal(){
+    els.overlay.classList.remove("show");
+    els.rowModal.classList.remove("show");
+    document.body.style.overflow = "";
+    setTimeout(function(){ els.rowModal.hidden = true; }, 180);
+    if(state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+  }
+  els.overlay.addEventListener("click", closeRowModal);
+  els.modalClose.addEventListener("click", closeRowModal);
+  els.modalOk.addEventListener("click", closeRowModal);
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && !els.rowModal.hidden) closeRowModal();
+  });
+  els.copyJsonBtn.addEventListener("click", function(){
+    if(!state.modalRow) return;
+    var text = JSON.stringify(state.modalRow, null, 2);
+    function done(){ toast("রো-এর JSON কপি হয়েছে"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(_){ toast("কপি করা যায়নি — লেখাটা বেছে নিয়ে কপি করুন"); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    }else{
+      fallback();
+    }
+  });
+
+  /* ---------- start ---------- */
+  buildFilterColumns();
+  renderChips();
+  updateControls();
+  var savedToken = cleanToken(storageGet(TOKEN_KEY));
+  if(savedToken){
+    state.token = savedToken;
+    attemptConnect(savedToken, true);
+  }
+})();
+</script>
+</body>
+</html>
