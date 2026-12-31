@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="bn">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<title>খাতা · Khata — SBS Table Viewer</title>
-<meta name="description" content="SBS v2 Hub-এর যেকোনো script-এর টেবিল দেখার খাতা — টোকেন দিয়ে সংযোগ, কলাম অনুযায়ী খোঁজ, পেজে ২০টি করে রো।" />
+<title>Khata — SBS Table Viewer</title>
+<meta name="description" content="SBS v2 Hub table viewer — connect with a worker token, filter by column, and inspect rows." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='%230f4c4c'/%3E%3Crect x='14' y='12' width='36' height='40' rx='3' fill='%23f4efe3'/%3E%3Cpath d='M14 24h36M14 34h36M14 44h36M26 12v40' stroke='%230f4c4c' stroke-width='2.4'/%3E%3Ccircle cx='20' cy='18' r='2.6' fill='%23c07a1a'/%3E%3C/svg%3E" />
 <style>
   :root{
@@ -59,12 +59,9 @@
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0;
-    font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     color:var(--ink);
-    background:
-      repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--rule) 34%, transparent) 31px 32px),
-      linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
-    background-attachment:fixed;
+    background:var(--paper);
     min-height:100dvh;
     padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
@@ -113,21 +110,23 @@
   .chip button svg{width:13px;height:13px}
   .clear-link{background:none;border:none;color:var(--red);font-weight:700;font-size:14.5px;min-height:40px;padding:6px 8px;text-decoration:underline;text-underline-offset:3px}
 
-  /* ---------- token ---------- */
-  .token-panel{margin-top:16px;padding:20px}
-  .token-panel h2{margin:0 0 14px;font-size:21px;font-weight:800}
+  /* ---------- login screen ---------- */
+  .login-screen{min-height:calc(100dvh - 48px);display:grid;place-items:center;padding:16px 0}
+  .token-panel{width:100%;max-width:480px;padding:28px 26px;border-radius:18px}
+  .token-panel h2{margin:0 0 6px;font-size:24px;font-weight:800}
+  .token-sub{margin:0 0 18px;color:var(--ink-2);font-size:14.5px;line-height:1.5}
   .token-row{display:grid;grid-template-columns:minmax(0,1fr) 48px auto;gap:10px;align-items:stretch}
   .token-row .input,.token-row .icon-btn,.token-row .btn{min-height:48px;height:48px}
   .token-row .icon-btn{width:48px;padding:0;display:grid;place-items:center}
   .token-row .btn{white-space:nowrap;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-  .token-hint{margin:11px 0 0;color:var(--ink-3);font-size:13.5px;line-height:1.6}
+  .token-hint{margin:14px 0 0;color:var(--ink-3);font-size:13px;line-height:1.55}
 
   /* ---------- table ---------- */
   .table-panel{margin-top:16px;overflow:hidden}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   table.ledger{width:100%;min-width:620px;border-collapse:collapse;table-layout:fixed}
   table.ledger th{text-align:left;font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--ink-2);padding:14px 14px 11px;border-bottom:2px solid var(--rule-strong);background:var(--sheet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  table.ledger th.id-col,table.ledger td.id-col{width:27%}
+  table.ledger th.sl-col,table.ledger td.sl-col{width:64px;text-align:center}
   table.ledger th.chev-col,table.ledger td.chev-col{width:38px;text-align:center;padding-left:0;padding-right:8px}
   table.ledger td{padding:13px 14px;border-bottom:1px solid var(--rule);font-size:15.5px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   table.ledger tbody tr{cursor:pointer;transition:background .12s}
@@ -190,18 +189,18 @@
   /* ---------- row details message box ---------- */
   .overlay{position:fixed;inset:0;background:rgba(20,26,23,.55);backdrop-filter:blur(2px);display:none;z-index:50}
   .overlay.show{display:block}
-  .sheet-modal{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;pointer-events:none;width:min(660px,calc(100vw - 32px));max-height:min(86dvh,820px);display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:18px;box-shadow:var(--shadow-lg);transition:opacity .18s ease,transform .18s ease}
+  .sheet-modal{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;pointer-events:none;width:min(720px,calc(100vw - 32px));max-height:min(86dvh,820px);display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--rule-strong);border-radius:18px;box-shadow:var(--shadow-lg);transition:opacity .18s ease,transform .18s ease;padding-top:14px}
   .sheet-modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
-  .modal-head{padding:18px 22px 14px;border-bottom:2px solid var(--ink);display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
-  .modal-head h3{margin:0;font-size:22px;font-weight:800}
-  .modal-head .sub{color:var(--ink-2);font-size:14px;margin-top:4px}
-  .modal-body{overflow:auto;padding:8px 22px 18px}
-  .detail-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--rule);align-items:start}
-  .detail-row:last-child{border-bottom:none}
-  .detail-row .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;font-weight:600;word-break:break-all;padding-top:2px}
-  .detail-row .v{font-size:15.5px;line-height:1.6;word-break:break-word;white-space:pre-wrap}
-  .detail-row .v .raw{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--ink-3);margin-top:2px}
-  .detail-row pre{margin:0;background:var(--sheet-2);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;overflow:auto;white-space:pre}
+  .modal-close-float{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;border-radius:50%;background:var(--sheet-2);border:1px solid var(--rule-strong);display:grid;place-items:center;padding:0}
+  .modal-close-float:hover{border-color:var(--red);color:var(--red)}
+  .modal-body{overflow:auto;padding:10px 22px 18px}
+  .detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:26px}
+  .detail-card{background:var(--sheet-2);border:1px solid var(--rule);border-radius:11px;padding:10px 13px;cursor:pointer;transition:border-color .15s,background .15s;min-width:0}
+  .detail-card:hover{border-color:var(--teal);background:color-mix(in srgb,var(--teal-soft) 45%,var(--sheet-2))}
+  .detail-card:active{transform:scale(.99)}
+  .detail-card .k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--ink-2);word-break:break-all;margin-bottom:4px}
+  .detail-card .v{font-size:14.5px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+  .detail-card .v .raw{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink-3);margin-top:2px}
   .modal-foot{padding:15px 22px calc(15px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid var(--rule);display:flex;gap:10px;flex-wrap:wrap}
   .modal-foot .btn{flex:1}
   .toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;box-shadow:var(--shadow-lg);transition:opacity .2s,transform .2s;max-width:calc(100vw - 32px);text-align:center}
@@ -218,7 +217,7 @@
     .token-row .btn{grid-column:1 / -1;width:100%}
     table.ledger{width:auto;min-width:100%;table-layout:auto}
     table.ledger th,table.ledger td{padding:8px 4px;font-size:12px;width:auto;white-space:nowrap}
-    table.ledger th.id-col,table.ledger td.id-col{width:auto}
+    table.ledger th.sl-col,table.ledger td.sl-col{width:auto}
     table.ledger th.chev-col,table.ledger td.chev-col{width:24px;padding:8px 4px}
     td .id-val,td .num,td .json-bit,td .null,.bool{font-size:12px}
     .bool{padding:2px 6px}
@@ -229,10 +228,10 @@
     .bottom-bar{gap:7px;padding-left:9px;padding-right:9px}
     .bottom-btn{padding-left:11px;padding-right:11px;font-size:14px;gap:6px}
     .connection-status{padding-left:7px;padding-right:7px}
-    .detail-row{grid-template-columns:1fr;gap:5px;padding:11px 0}
+    .detail-grid{grid-template-columns:1fr;gap:8px;padding-top:28px}
     .sheet-modal{left:0;right:0;top:auto;bottom:0;width:100%;max-height:90dvh;border-radius:20px 20px 0 0;transform:translateY(24px)}
     .sheet-modal.show{transform:translateY(0)}
-    .modal-head,.modal-body,.modal-foot{padding-left:18px;padding-right:18px}
+    .modal-body,.modal-foot{padding-left:16px;padding-right:16px}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
@@ -241,127 +240,127 @@
 </head>
 <body>
 <main class="wrap">
-  <!-- Search: column name only + value + icon-only button. No labels. -->
-  <form class="search-bar" id="searchForm" role="search">
-    <select class="input mono" id="filterColumn" aria-label="কলাম বেছে নিন" disabled>
-      <option value="">কলাম</option>
-    </select>
-    <input class="input" id="filterValue" type="text" autocapitalize="none" spellcheck="false" placeholder="খুঁজুন…" aria-label="খোঁজার মান" disabled />
-    <button class="btn search-btn" id="searchBtn" type="submit" aria-label="খুঁজুন" title="খুঁজুন" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-    </button>
-  </form>
-  <div class="chips" id="chips" aria-live="polite" hidden></div>
-
   <div class="alert" id="pageAlert" role="alert">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
     <span id="pageAlertText"></span>
   </div>
 
-  <!-- Token only. Shown until connected; the saved token is never prefilled. -->
-  <section class="panel token-panel" id="tokenPanel" aria-labelledby="tokenTitle">
-    <h2 class="serif" id="tokenTitle">Hub-এ সংযোগ</h2>
-    <form class="token-row" id="tokenForm">
-      <input class="input mono" id="tokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Worker টোকেন" aria-label="Worker টোকেন" style="font-size:14px" />
-      <button class="icon-btn" type="button" id="toggleToken" aria-label="টোকেন দেখান / লুকান">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-      <button class="btn" id="connectBtn" type="submit">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        সংযোগ করুন
+  <!-- Separate Login Screen -->
+  <section class="login-screen" id="tokenPanel" aria-labelledby="tokenTitle">
+    <div class="panel token-panel">
+      <h2 id="tokenTitle">Connect to Hub</h2>
+      <p class="token-sub">Enter your Worker token to view and search script tables.</p>
+      <form class="token-row" id="tokenForm">
+        <input class="input mono" id="tokenInput" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Worker token" aria-label="Worker token" style="font-size:14px" />
+        <button class="icon-btn" type="button" id="toggleToken" aria-label="Show or hide token">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button class="btn" id="connectBtn" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          Connect
+        </button>
+      </form>
+      <p class="token-hint">Your token stays saved in this browser until you click Logout.</p>
+    </div>
+  </section>
+
+  <!-- Main App Shell (shown only when connected) -->
+  <div id="appShell" hidden>
+    <!-- Search: column name only + value + icon-only button. -->
+    <form class="search-bar" id="searchForm" role="search">
+      <select class="input mono" id="filterColumn" aria-label="Select column" disabled>
+        <option value="">Column</option>
+      </select>
+      <input class="input" id="filterValue" type="text" autocapitalize="none" spellcheck="false" placeholder="Search…" aria-label="Search value" disabled />
+      <button class="btn search-btn" id="searchBtn" type="submit" aria-label="Search" title="Search" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
       </button>
     </form>
-    <p class="token-hint">একবার সংযোগ হলে টোকেন এই ব্রাউজারেই জমা থাকবে — রিফ্রেস দিলেও logout হবে না। শুধু নিচের Logout চাপলেই টোকেন মুছবে।</p>
-  </section>
+    <div class="chips" id="chips" aria-live="polite" hidden></div>
 
-  <!-- Table view: id + first three schema columns. -->
-  <section class="panel table-panel" aria-label="টেবিল">
-    <div id="tableEmpty" class="big-empty">
-      <svg class="art" viewBox="0 0 118 88" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <rect x="14" y="8" width="90" height="72" rx="6"/>
-        <path d="M14 26h90M14 42h90M14 58h90M42 8v72"/>
-        <circle cx="28" cy="17" r="3.5" fill="currentColor" stroke="none" opacity=".55"/>
-        <path d="M52 34h38M52 50h28M52 66h34" opacity=".55"/>
-      </svg>
-      <h3 class="serif" id="tableEmptyTitle">কোন টেবিল খুলবেন?</h3>
-      <p id="tableEmptyText">আগে টোকেন দিয়ে সংযোগ করুন।</p>
-    </div>
-
-    <div id="tableMain" hidden>
-      <div class="table-scroll">
-        <table class="ledger" aria-label="স্ক্রিপ্টের টেবিল">
-          <thead id="ledgerHead"></thead>
-          <tbody id="ledgerBody"></tbody>
-        </table>
-        <div class="big-empty" id="rowsEmpty" hidden>
-          <h3 class="serif" id="rowsEmptyTitle">টেবিলটি খালি</h3>
-          <p id="rowsEmptyText">এই স্ক্রিপ্টের টেবিলে এখনো কোনো রো জমা হয়নি।</p>
-        </div>
+    <!-- Table view: SL + first three schema columns. -->
+    <section class="panel table-panel" aria-label="Table">
+      <div id="tableEmpty" class="big-empty">
+        <svg class="art" viewBox="0 0 118 88" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <rect x="14" y="8" width="90" height="72" rx="6"/>
+          <path d="M14 26h90M14 42h90M14 58h90M42 8v72"/>
+          <circle cx="28" cy="17" r="3.5" fill="currentColor" stroke="none" opacity=".55"/>
+          <path d="M52 34h38M52 50h28M52 66h34" opacity=".55"/>
+        </svg>
+        <h3 id="tableEmptyTitle">Select a table</h3>
+        <p id="tableEmptyText">Choose a script from the list below to view its rows.</p>
       </div>
-      <nav class="pager" aria-label="পেজ বদলানো">
-        <button class="page-btn" id="prevBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
-          আগের
-        </button>
-        <div class="info" id="pagerInfo"></div>
-        <button class="page-btn" id="nextBtn" type="button">
-          পরের
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
-        </button>
-      </nav>
-    </div>
-  </section>
 
-  <div class="spacer-700" aria-hidden="true"></div>
+      <div id="tableMain" hidden>
+        <div class="table-scroll">
+          <table class="ledger" aria-label="Script table">
+            <thead id="ledgerHead"></thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+          <div class="big-empty" id="rowsEmpty" hidden>
+            <h3 id="rowsEmptyTitle">Table is empty</h3>
+            <p id="rowsEmptyText">No rows have been recorded for this script yet.</p>
+          </div>
+        </div>
+        <nav class="pager" aria-label="Pagination">
+          <button class="page-btn" id="prevBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+            Prev
+          </button>
+          <div class="info" id="pagerInfo"></div>
+          <button class="page-btn" id="nextBtn" type="button">
+            Next
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+          </button>
+        </nav>
+      </div>
+    </section>
 
-  <!-- Script combobox: pick by name, type to filter, or type manually and press Enter. -->
-  <section class="script-picker" aria-labelledby="scriptLabel">
-    <label class="serif" id="scriptLabel" for="scriptInput">তালিকা</label>
-    <div class="combobox" id="scriptCombobox">
-      <input class="input" id="scriptInput" type="text" role="combobox" aria-expanded="false" aria-controls="scriptMenu" aria-autocomplete="list" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="নাম লিখুন বা বেছে নিন" disabled />
-      <button class="combo-toggle" id="scriptToggle" type="button" aria-label="তালিকা খুলুন" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    <div class="spacer-700" aria-hidden="true"></div>
+
+    <!-- Script combobox: pick by name, type to filter, or type manually and press Enter. -->
+    <section class="script-picker" aria-labelledby="scriptLabel">
+      <label id="scriptLabel" for="scriptInput">Scripts</label>
+      <div class="combobox" id="scriptCombobox">
+        <input class="input" id="scriptInput" type="text" role="combobox" aria-expanded="false" aria-controls="scriptMenu" aria-autocomplete="list" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type or select a script" disabled />
+        <button class="combo-toggle" id="scriptToggle" type="button" aria-label="Open script list" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="combo-menu" id="scriptMenu" role="listbox" aria-label="Script list" hidden></div>
+      </div>
+    </section>
+
+    <!-- Bottom bar in normal page flow: logout, connection status, refresh. -->
+    <footer class="bottom-bar">
+      <button class="bottom-btn" id="logoutBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Logout
       </button>
-      <div class="combo-menu" id="scriptMenu" role="listbox" aria-label="স্ক্রিপ্টের তালিকা" hidden></div>
-    </div>
-  </section>
-
-  <!-- Bottom bar in normal page flow: logout, connection status, refresh. -->
-  <footer class="bottom-bar">
-    <button class="bottom-btn" id="logoutBtn" type="button" disabled>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-      Logout
-    </button>
-    <button class="bottom-btn connection-status" id="connectionBtn" type="button" aria-label="সংযোগের অবস্থা">
-      <span class="lamp" aria-hidden="true"></span>
-      <span class="status-text" id="statusText">সংযোগ হয়নি</span>
-    </button>
-    <button class="bottom-btn" id="refreshBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
-      রিফ্রেস
-    </button>
-  </footer>
+      <button class="bottom-btn connection-status" id="connectionBtn" type="button" aria-label="Connection status">
+        <span class="lamp" aria-hidden="true"></span>
+        <span class="status-text" id="statusText">Disconnected</span>
+      </button>
+      <button class="bottom-btn" id="refreshBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+        Refresh
+      </button>
+    </footer>
+  </div>
 </main>
 
-<!-- Row details message box -->
+<!-- Row details modal (no title bar, floating close button) -->
 <div class="overlay" id="overlay"></div>
-<div class="sheet-modal" id="rowModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
-  <div class="modal-head">
-    <div style="min-width:0">
-      <h3 class="serif" id="modalTitle">রো-এর বিবরণ</h3>
-      <div class="sub" id="modalSub"></div>
-    </div>
-    <button class="icon-btn" id="modalClose" type="button" aria-label="বন্ধ করুন">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
+<div class="sheet-modal" id="rowModal" role="dialog" aria-modal="true" aria-label="Row details" hidden>
+  <button class="icon-btn modal-close-float" id="modalClose" type="button" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
   <div class="modal-body" id="modalBody"></div>
   <div class="modal-foot">
     <button class="btn ghost" id="copyJsonBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-      JSON কপি করুন
+      Copy JSON
     </button>
-    <button class="btn" id="modalOk" type="button">ঠিক আছে</button>
+    <button class="btn" id="modalOk" type="button">Done</button>
   </div>
 </div>
 
@@ -407,6 +406,7 @@
 
   function $(id){ return document.getElementById(id); }
   var els = {
+    appShell:$("appShell"),
     searchForm:$("searchForm"), filterColumn:$("filterColumn"), filterValue:$("filterValue"),
     searchBtn:$("searchBtn"), chips:$("chips"),
     pageAlert:$("pageAlert"), pageAlertText:$("pageAlertText"),
@@ -420,7 +420,7 @@
     scriptToggle:$("scriptToggle"), scriptMenu:$("scriptMenu"),
     logoutBtn:$("logoutBtn"), connectionBtn:$("connectionBtn"), statusText:$("statusText"),
     refreshBtn:$("refreshBtn"),
-    overlay:$("overlay"), rowModal:$("rowModal"), modalTitle:$("modalTitle"), modalSub:$("modalSub"),
+    overlay:$("overlay"), rowModal:$("rowModal"),
     modalBody:$("modalBody"), modalClose:$("modalClose"), modalOk:$("modalOk"),
     copyJsonBtn:$("copyJsonBtn"), toast:$("toast")
   };
@@ -477,6 +477,8 @@
     return state.connecting || state.opening || state.loadingRows || state.refreshing;
   }
   function updateControls(){
+    if(els.appShell) els.appShell.hidden = !state.connected;
+    if(els.tokenPanel) els.tokenPanel.hidden = state.connected;
     var canSearch = state.connected && !!state.current && !isBusy();
     els.filterColumn.disabled = !canSearch;
     els.filterValue.disabled = !canSearch;
@@ -574,25 +576,25 @@
   }
   function friendlyError(err){
     if(err && err.timeout){
-      return "<b>সার্ভার সাড়া দিচ্ছে না।</b> একটু পরে নিচের রিফ্রেস চেপে আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+      return "<b>Server is not responding.</b> Please try refreshing in a moment. Your token is still saved.";
     }
     if(err && err.status === 0){
-      return "<b>সার্ভারে পৌঁছানো যাচ্ছে না।</b> ইন্টারনেট সংযোগ ঠিক আছে কিনা দেখুন, তারপর আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+      return "<b>Cannot reach server.</b> Check your internet connection and try again.";
     }
     if(err && (err.status === 502 || err.status === 503 || err.status === 504)){
-      return "<b>Hub এখনো জাগছে (" + err.status + ")।</b> এক মিনিট পরে আবার চেষ্টা করুন। টোকেন জমা আছে, logout হয়নি।";
+      return "<b>Hub is waking up (" + err.status + ").</b> Please try again in a minute. Your token is still saved.";
     }
     if(err && err.status === 401){
-      return "<b>টোকেন মিলছে না (401)।</b> Worker টোকেনটা হুবহু কপি করে আবার বসান।";
+      return "<b>Invalid token (401).</b> Please copy and paste your Worker token again.";
     }
     if(err && err.status === 404){
-      return "<b>পাওয়া যায়নি (404)।</b> এই নামে কোনো টেবিল নেই। তালিকা থেকে বেছে নিন, অথবা লেখাটা যাচাই করে আবার Enter চাপুন।";
+      return "<b>Not found (404).</b> No table exists with that name. Pick one from the list or check the spelling.";
     }
     if(err && (err.status === 400 || err.status === 422) && err.serverMsg){
-      return "<b>সার্ভার মানতে পারেনি (" + err.status + ")।</b> " + esc(err.serverMsg);
+      return "<b>Request rejected (" + err.status + ").</b> " + esc(err.serverMsg);
     }
-    return "<b>কিছু একটা গোলমাল হলো" + (err && err.status ? " (" + err.status + ")" : "") + "।</b> " +
-      esc((err && err.serverMsg) || "আবার চেষ্টা করে দেখুন।");
+    return "<b>Something went wrong" + (err && err.status ? " (" + err.status + ")" : "") + ".</b> " +
+      esc((err && err.serverMsg) || "Please try again.");
   }
 
   /* ---------- schema / fields ---------- */
@@ -626,14 +628,14 @@
   }
   function visibleColumns(){
     if(!state.current) return [];
-    var cols = [{name:"id", type:"text"}].concat(state.current.schema.slice(0, 3));
+    var cols = [{name:"sl", type:"int"}].concat(state.current.schema.slice(0, 3));
     if(state.current.schema.length) return cols;
     if(state.rows.length){
       var inferred = Object.keys(state.rows[0])
         .filter(function(k){ return !DEFAULT_NAMES[k]; })
         .slice(0, 3)
         .map(function(k){ return {name:k, type:"text"}; });
-      return [{name:"id", type:"text"}].concat(inferred);
+      return [{name:"sl", type:"int"}].concat(inferred);
     }
     return cols;
   }
@@ -652,11 +654,11 @@
     state.connecting = true;
     state.connected = false;
     els.tokenPanel.hidden = !!isAuto;
-    els.connectBtn.innerHTML = '<span class="spin" aria-hidden="true"></span>সংযোগ হচ্ছে…';
-    setStatus(isAuto ? "আগের সংযোগ ফিরছে…" : "সংযোগ হচ্ছে…", "busy");
+    els.connectBtn.innerHTML = '<span class="spin" aria-hidden="true"></span>Connecting…';
+    setStatus(isAuto ? "Reconnecting…" : "Connecting…", "busy");
     if(isAuto){
-      els.tableEmptyTitle.textContent = "সংযোগ হচ্ছে…";
-      els.tableEmptyText.textContent = "জমা থাকা টোকেন দিয়েই Hub-এ যুক্ত হচ্ছি — আবার টোকেন দিতে হবে না।";
+      els.tableEmptyTitle.textContent = "Connecting…";
+      els.tableEmptyText.textContent = "Reconnecting with your saved token.";
     }
     updateControls();
 
@@ -668,12 +670,12 @@
       }
     }
 
-    wakeHub(function(){ progress("আবার চেষ্টা হচ্ছে…"); }).then(function(){
+    wakeHub(function(){ progress("Retrying…"); }).then(function(){
       if(seq !== state.connectSeq) return null;
-      progress("সংযোগ হচ্ছে…");
+      progress("Connecting…");
       return api("/api/scripts", {
         onRetry:function(n, total){
-          progress("আবার চেষ্টা হচ্ছে (" + bn(n) + "/" + bn(total) + ")…");
+          progress("Retrying (" + n + "/" + total + ")…");
         }
       });
     }).then(function(data){
@@ -687,19 +689,19 @@
       els.tokenInput.type = "password";
       els.tokenPanel.hidden = true;
       els.connectBtn.innerHTML = connectBtnHtml;
-      setStatus("সংযুক্ত", "on");
+      setStatus("Connected", "on");
       renderComboMenu();
       updateControls();
       var lastScript = storageGet(SCRIPT_KEY);
       if(lastScript && !state.current){
         var known = state.scripts.filter(function(s){ return s.id === lastScript; })[0];
-        toast("আগের সংযোগ ফিরে এসেছে — শেষ খোলা টেবিলটি খুলছি");
+        toast("Reconnected — opening last table");
         openScript(lastScript, known ? known.name : null, {restore:true});
       }else if(!state.current){
         showNoTable();
         toast(state.scripts.length
-          ? "সংযোগ হয়েছে — " + bn(state.scripts.length) + "টি স্ক্রিপ্ট পাওয়া গেছে"
-          : "সংযোগ হয়েছে, তবে তালিকা খালি");
+          ? "Connected — " + state.scripts.length + " scripts found"
+          : "Connected, but script list is empty");
       }
     }, function(err){
       if(seq !== state.connectSeq) return;
@@ -707,14 +709,14 @@
       state.connected = false;
       els.connectBtn.innerHTML = connectBtnHtml;
       els.tokenPanel.hidden = false;
-      setStatus(err && err.status === 401 ? "টোকেন মিলছে না" : "সংযোগের অপেক্ষায়",
+      setStatus(err && err.status === 401 ? "Invalid token" : "Waiting to connect",
                 err && err.status === 401 ? "" : "busy");
       showAlert(friendlyError(err));
       if(!state.current){
         els.tableEmpty.hidden = false;
         els.tableMain.hidden = true;
-        els.tableEmptyTitle.textContent = "কোন টেবিল খুলবেন?";
-        els.tableEmptyText.textContent = "সংযোগ হলে নিচের তালিকা থেকে টেবিল বেছে নিতে পারবেন।";
+        els.tableEmptyTitle.textContent = "Select a table";
+        els.tableEmptyText.textContent = "Choose a script from the list below to view its rows.";
       }
       updateControls();
     });
@@ -1147,7 +1149,8 @@
   }
   function renderHead(){
     els.ledgerHead.innerHTML = "<tr>" + visibleColumns().map(function(c){
-      return '<th' + (c.name === "id" ? ' class="id-col"' : "") + ">" + esc(c.name) + "</th>";
+      var label = c.name === "sl" ? "SL" : c.name;
+      return '<th' + (c.name === "sl" ? ' class="sl-col"' : "") + ">" + esc(label) + "</th>";
     }).join("") + '<th class="chev-col" aria-hidden="true"></th></tr>';
   }
   function renderSkeleton(){
@@ -1161,32 +1164,34 @@
     }
     els.ledgerBody.innerHTML = html;
     els.rowsEmpty.hidden = true;
-    els.pagerInfo.textContent = "রো আনা হচ্ছে…";
+    els.pagerInfo.textContent = "Loading rows…";
   }
   function renderPager(){
     var totalPages = Math.max(1, Math.ceil(state.count / PAGE_SIZE));
     if(state.page > totalPages) state.page = totalPages;
     els.pagerInfo.innerHTML = state.count
-      ? "পৃষ্ঠা <b>" + bn(state.page) + "</b> / " + bn(totalPages) +
-        " &nbsp;·&nbsp; মোট <b>" + bn(state.count) + "</b>টি রো"
-      : "মোট <b>০</b>টি রো";
+      ? "Page <b>" + state.page + "</b> of " + totalPages +
+        " &nbsp;·&nbsp; Total <b>" + state.count + "</b> rows"
+      : "Total <b>0</b> rows";
     updateControls();
   }
   function renderRows(){
     var cols = visibleColumns();
     renderHead();
     els.ledgerBody.innerHTML = "";
-    state.rows.forEach(function(row){
+    state.rows.forEach(function(row, idx){
       var tr = document.createElement("tr");
       tr.tabIndex = 0;
       tr.setAttribute("role", "button");
-      tr.setAttribute("aria-label", "রো-এর বিবরণ দেখুন");
+      tr.setAttribute("aria-label", "View row details");
       var html = "";
       cols.forEach(function(c){
-        var v = row[c.name];
+        var v = (c.name === "sl" && row[c.name] == null)
+          ? ((state.page - 1) * PAGE_SIZE + idx + 1)
+          : row[c.name];
         var title = (v !== null && typeof v === "object") ? JSON.stringify(v) : String(v == null ? "" : v);
-        html += '<td' + (c.name === "id" ? ' class="id-col"' : "") +
-          ' title="' + esc(title) + '">' + cellHtml(v, c.type, c.name === "id") + "</td>";
+        html += '<td' + (c.name === "sl" ? ' class="sl-col"' : "") +
+          ' title="' + esc(title) + '">' + cellHtml(v, c.type, false) + "</td>";
       });
       html += '<td class="chev-col"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></td>';
       tr.innerHTML = html;
@@ -1353,6 +1358,56 @@
     }
     return esc(value);
   }
+  function copyText(text, label){
+    function done(){ toast((label || "Value") + " copied"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(_){ toast("Copy failed"); }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    }else{
+      fallback();
+    }
+  }
+  function flattenField(key, val, type, out){
+    if(typeof val === "string"){
+      var t = val.trim();
+      if((t.charAt(0) === "{" && t.charAt(t.length - 1) === "}") ||
+         (t.charAt(0) === "[" && t.charAt(t.length - 1) === "]")){
+        try{ val = JSON.parse(t); }catch(_){}
+      }
+    }
+    if(val !== null && typeof val === "object"){
+      if(Array.isArray(val)){
+        if(!val.length){
+          out.push({ key: key, val: "[]", type: "text" });
+        }else{
+          val.forEach(function(item, i){
+            flattenField(key + "[" + i + "]", item, typeof item, out);
+          });
+        }
+      }else{
+        var keys = Object.keys(val);
+        if(!keys.length){
+          out.push({ key: key, val: "{}", type: "text" });
+        }else{
+          keys.forEach(function(subKey){
+            flattenField(key + "." + subKey, val[subKey], typeof val[subKey], out);
+          });
+        }
+      }
+      return;
+    }
+    out.push({ key: key, val: val, type: type });
+  }
   function openRowModal(row){
     state.modalRow = row;
     state.lastFocus = document.activeElement;
@@ -1371,14 +1426,34 @@
       if(ordered.indexOf(k) === -1) ordered.push(k);
     });
 
-    els.modalTitle.textContent = "রো-এর বিবরণ";
-    els.modalSub.textContent = state.current ? state.current.name : "";
-    els.modalBody.innerHTML = ordered.map(function(k){
+    var fields = [];
+    ordered.forEach(function(k){
       var type = typeMap[k] ||
         (typeof row[k] === "object" && row[k] !== null ? "json" : typeof row[k]);
-      return '<div class="detail-row"><div class="k">' + esc(k) + "</div>" +
-        '<div class="v">' + detailValueHtml(row[k], type) + "</div></div>";
-    }).join("");
+      flattenField(k, row[k], type, fields);
+    });
+
+    els.modalBody.innerHTML = '<div class="detail-grid">' + fields.map(function(f, idx){
+      return '<div class="detail-card" role="button" tabindex="0" data-idx="' + idx + '" title="Click to copy">' +
+        '<div class="k">' + esc(f.key) + '</div>' +
+        '<div class="v">' + detailValueHtml(f.val, f.type) + '</div></div>';
+    }).join("") + '</div>';
+
+    els.modalBody.querySelectorAll(".detail-card").forEach(function(card){
+      function doCopy(){
+        var f = fields[Number(card.getAttribute("data-idx"))];
+        if(!f) return;
+        var raw = f.val == null ? "" : String(f.val);
+        copyText(raw, f.key);
+      }
+      card.addEventListener("click", doCopy);
+      card.addEventListener("keydown", function(ev){
+        if(ev.key === "Enter" || ev.key === " "){
+          ev.preventDefault();
+          doCopy();
+        }
+      });
+    });
 
     els.overlay.classList.add("show");
     els.rowModal.hidden = false;
@@ -1401,24 +1476,7 @@
   });
   els.copyJsonBtn.addEventListener("click", function(){
     if(!state.modalRow) return;
-    var text = JSON.stringify(state.modalRow, null, 2);
-    function done(){ toast("রো-এর JSON কপি হয়েছে"); }
-    function fallback(){
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try{ document.execCommand("copy"); done(); }
-      catch(_){ toast("কপি করা যায়নি — লেখাটা বেছে নিয়ে কপি করুন"); }
-      document.body.removeChild(ta);
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done, fallback);
-    }else{
-      fallback();
-    }
+    copyText(JSON.stringify(state.modalRow, null, 2), "Row JSON");
   });
 
   /* ---------- start ---------- */
